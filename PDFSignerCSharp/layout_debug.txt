@@ -1,0 +1,14 @@
+DeviceDpi: 144
+Form Size: {Width=1800, Height=1050}
+pnlCanvas Size: {Width=1778, Height=994}
+tlpMainCanvas Size: {Width=1778, Height=994}
+RowStyles Count: 4
+  Row 0 Height: 147, Type: Absolute
+  Row 1 Height: 108, Type: Absolute
+  Row 2 Height: 294, Type: Absolute
+  Row 3 Height: 100, Type: Percent
+pnlSourceCard Size: {Width=1704, Height=135}
+tlpSourceCard RowStyles:
+  Row 0 Height: 30, Type: Absolute
+  Row 1 Height: 48, Type: Absolute
+  Row 2 Height: 100, Type: Percent

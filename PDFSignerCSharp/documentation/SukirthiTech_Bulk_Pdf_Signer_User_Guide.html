@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>SukirthiTech Bulk Pdf Signer - User Guide</title>
+    <style>
+        /* General & Modern Styling */
+        body {
+            font-family: 'Segoe UI', Inter, Helvetica, Arial, sans-serif;
+            color: #201f1e;
+            background-color: #f3f2f1;
+            line-height: 1.6;
+            margin: 0;
+            padding: 20px 0;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+        
+        .page {
+            width: 210mm;
+            min-height: 297mm;
+            box-sizing: border-box;
+            padding: 25mm 20mm;
+            margin: 0 auto 20px auto;
+            position: relative;
+            background-color: #ffffff;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            page-break-after: always;
+        }
+
+        /* Print Optimization */
+        @media print {
+            body {
+                background-color: #ffffff;
+                padding: 0;
+            }
+            .page {
+                border: none;
+                margin: 0;
+                padding: 20mm 15mm;
+                width: 100%;
+                height: 100%;
+                min-height: auto;
+                box-shadow: none;
+                page-break-after: always;
+                page-break-inside: avoid;
+            }
+            @page {
+                size: A4;
+                margin: 0;
+            }
+        }
+
+        /* Cover Page */
+        .cover-page {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 247mm; /* 297mm - 50mm padding */
+            text-align: center;
+            box-sizing: border-box;
+        }
+        
+        .logo-placeholder {
+            width: 120px;
+            height: 120px;
+            background: linear-gradient(135deg, #0078d4, #005a9e);
+            border-radius: 24px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 40px;
+            box-shadow: 0 10px 25px rgba(0, 120, 213, 0.3);
+        }
+        
+        .logo-text {
+            color: #ffffff;
+            font-size: 48px;
+            font-weight: 700;
+            font-family: 'Segoe UI Semibold', sans-serif;
+        }
+
+        .cover-title {
+            font-size: 38px;
+            font-weight: 700;
+            color: #0078d4;
+            margin: 0 0 10px 0;
+            letter-spacing: -0.5px;
+        }
+        
+        .cover-subtitle {
+            font-size: 20px;
+            color: #605e5c;
+            margin: 0 0 80px 0;
+            font-weight: 400;
+        }
+
+        .cover-meta {
+            margin-top: auto;
+            border-top: 1px solid #e1dfdd;
+            padding-top: 20px;
+            width: 100%;
+        }
+
+        .cover-version {
+            font-size: 14px;
+            font-weight: 600;
+            color: #201f1e;
+            margin: 0 0 5px 0;
+        }
+
+        .cover-company {
+            font-size: 16px;
+            font-weight: 700;
+            color: #005a9e;
+            margin: 0;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Headings */
+        h1 {
+            font-size: 24px;
+            color: #0078d4;
+            border-bottom: 2px solid #0078d4;
+            padding-bottom: 6px;
+            margin-top: 0;
+            margin-bottom: 18px;
+            page-break-after: avoid;
+        }
+        
+        h2 {
+            font-size: 18px;
+            color: #005a9e;
+            margin-top: 20px;
+            margin-bottom: 10px;
+            page-break-after: avoid;
+        }
+
+        h3 {
+            font-size: 15px;
+            color: #201f1e;
+            margin-top: 15px;
+            margin-bottom: 8px;
+            page-break-after: avoid;
+        }
+
+        /* Content elements */
+        p {
+            margin-top: 0;
+            margin-bottom: 12px;
+            text-align: justify;
+            font-size: 13.5px;
+        }
+
+        ul, ol {
+            margin-top: 0;
+            margin-bottom: 15px;
+            padding-left: 20px;
+            font-size: 13.5px;
+        }
+
+        li {
+            margin-bottom: 6px;
+        }
+
+        /* Screenshots */
+        .screenshot-container {
+            text-align: center;
+            margin: 15px 0;
+            page-break-inside: avoid;
+        }
+
+        .screenshot {
+            max-width: 85%;
+            max-height: 85mm;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            background-color: #f8fafc;
+        }
+        
+        .screenshot-caption {
+            font-size: 11px;
+            color: #605e5c;
+            margin-top: 6px;
+            font-style: italic;
+        }
+
+        /* Callout Boxes */
+        .callout {
+            padding: 12px 18px;
+            border-left: 4px solid #0078d4;
+            background-color: #f3f9fe;
+            margin: 15px 0;
+            border-radius: 0 8px 8px 0;
+            page-break-inside: avoid;
+        }
+
+        .callout-title {
+            font-weight: 700;
+            margin-bottom: 4px;
+            color: #0078d4;
+            font-size: 13.5px;
+        }
+
+        .callout.warning {
+            border-left-color: #d83b01;
+            background-color: #fdf3f0;
+        }
+        .callout.warning .callout-title {
+            color: #d83b01;
+        }
+
+        .callout.success {
+            border-left-color: #107c10;
+            background-color: #f1faf1;
+        }
+        .callout.success .callout-title {
+            color: #107c10;
+        }
+
+        /* Tables */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+            page-break-inside: avoid;
+        }
+
+        th, td {
+            padding: 8px 10px;
+            text-align: left;
+            border-bottom: 1px solid #e1dfdd;
+            font-size: 13px;
+        }
+
+        th {
+            background-color: #f3f2f1;
+            font-weight: 600;
+            color: #323130;
+        }
+
+        tr:nth-child(even) td {
+            background-color: #faf9f8;
+        }
+
+        /* Code/Keyboard style */
+        code {
+            font-family: Consolas, Monaco, monospace;
+            background-color: #f3f2f1;
+            padding: 2px 4px;
+            border-radius: 3px;
+            font-size: 0.9em;
+        }
+        
+        kbd {
+            font-family: inherit;
+            background-color: #faf9f8;
+            border: 1px solid #cbd5e1;
+            border-bottom: 2px solid #94a3b8;
+            border-radius: 3px;
+            padding: 1px 4px;
+            font-size: 0.85em;
+        }
+
+        .page-footer {
+            position: absolute;
+            bottom: 15mm;
+            left: 20mm;
+            right: 20mm;
+            display: flex;
+            justify-content: space-between;
+            border-top: 1px solid #e1dfdd;
+            padding-top: 8px;
+            font-size: 11px;
+            color: #605e5c;
+        }
+
+        @media print {
+            .page-footer {
+                bottom: 0;
+                left: 15mm;
+                right: 15mm;
+                padding-bottom: 15mm;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- PAGE 1: COVER PAGE -->
+    <div class="page">
+        <div class="cover-page">
+            <div class="logo-placeholder" style="background: none; box-shadow: none;">
+                <img src="logo.png" alt="Sukirthi Technologies Logo" style="width: 120px; height: 120px; object-fit: contain; border-radius: 24px; box-shadow: 0 10px 25px rgba(0, 120, 213, 0.3);" />
+            </div>
+            <h1 class="cover-title">SukirthiTech Bulk Pdf Signer</h1>
+            <p class="cover-subtitle">Enterprise Digital Signature Application - C# Edition</p>
+            
+            <div class="cover-meta">
+                <p class="cover-version">User Guide — Version 1.2.3</p>
+                <p class="cover-company">Sukirthi Technologies</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- PAGE 2: INTRODUCTION -->
+    <div class="page">
+        <h1>1. Introduction</h1>
+        <p>
+            Welcome to the <strong>SukirthiTech Bulk Pdf Signer</strong>. SukirthiTech Bulk Pdf Signer is a robust, desktop-based digital signature utility designed for enterprises, procurement teams, finance departments, and government organizations. The application simplifies the process of applying cryptographically secure, legally compliant digital signatures to PDF documents in bulk.
+        </p>
+        <p>
+            By leveraging native Windows cryptographic APIs, the application provides industry-leading support for physical USB smart card tokens (DSC), PFX/P12 files, and Windows Certificate Stores, offering a significantly faster, smaller, and more integrated experience than legacy alternatives.
+        </p>
+
+        <h2>Business Benefits</h2>
+        <ul>
+            <li><strong>Legally Compliant:</strong> Fully complies with international digital signature regulations (including the Information Technology Act in India, eIDAS in the EU, and ESIGN in the US).</li>
+            <li><strong>Automated Efficiency:</strong> Processes hundreds of documents simultaneously in batch folder mode, saving hours of manual effort.</li>
+            <li><strong>Zero Security Risks:</strong> Operates entirely offline on local computers. Your files never leave your system, guaranteeing absolute privacy and security.</li>
+            <li><strong>Consistent Branding:</strong> Customize signature appearance with official logos, handwritten signatures, validity overlays, and custom reason codes.</li>
+        </ul>
+        
+        <div class="page-footer">
+            <span>SukirthiTech Bulk Pdf Signer User Guide</span>
+            <span>Page 2</span>
+        </div>
+    </div>
+
+    <!-- PAGE 3: SYSTEM REQUIREMENTS & SUPPORTED CERTIFICATES -->
+    <div class="page">
+        <h1>2. System Requirements</h1>
+        <p>Please ensure your workstation meets the following minimum requirements before installing SukirthiTech Bulk Pdf Signer:</p>
+
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 30%;">Component</th>
+                    <th style="width: 70%;">Minimum Requirement</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>Operating System</strong></td>
+                    <td>Windows 7 Service Pack 1, Windows 8.1, Windows 10, or Windows 11 (64-bit recommended)</td>
+                </tr>
+                <tr>
+                    <td><strong>Runtime Environment</strong></td>
+                    <td>.NET 8.0 Desktop Runtime or later (Included in self-contained installer packages)</td>
+                </tr>
+                <tr>
+                    <td><strong>Hardware Interface</strong></td>
+                    <td>USB Port (required for physical USB Tokens/Smart Cards)</td>
+                </tr>
+                <tr>
+                    <td><strong>USB Token Drivers</strong></td>
+                    <td>Vendor-specific CSP drivers (e.g., HyperPKI Driver for HYP2003, ePass2003 Token Manager)</td>
+                </tr>
+                <tr>
+                    <td><strong>PDF Viewer</strong></td>
+                    <td>Adobe Acrobat Reader or any PDF-compliant viewer (required to verify signatures)</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h2>Supported Certificates</h2>
+        <p>SukirthiTech Bulk Pdf Signer supports a wide range of standard digital certificates:</p>
+        <ul>
+            <li><strong>Smart Cards & USB Tokens:</strong> Class 2 and Class 3 Digital Signature Certificates (DSC) hosted on USB cryptographic tokens such as HYP2003, ePass2003, Feitian, and others.</li>
+            <li><strong>Soft Certificates:</strong> Personal Information Exchange files (<code>.pfx</code> or <code>.p12</code> format) containing a valid private key and certificate chain.</li>
+            <li><strong>Windows Store:</strong> Certificates directly installed in the Windows Personal (My) Certificate Store.</li>
+        </ul>
+        
+        <div class="page-footer">
+            <span>SukirthiTech Bulk Pdf Signer User Guide</span>
+            <span>Page 3</span>
+        </div>
+    </div>
+
+    <!-- PAGE 4: INSTALLATION & GETTING STARTED -->
+    <div class="page">
+        <h1>3. Installation Guide</h1>
+        <p>
+            SukirthiTech Bulk Pdf Signer is packaged as a standard Windows Installer or a self-contained ZIP archive.
+        </p>
+
+        <h2>Step-by-Step Installation</h2>
+        <ol>
+            <li>Download the latest installer package (<code>SukirthiTechBulkPdfSigner-Setup-v1.2.3.exe</code>) from the downloads section.</li>
+            <li>Double-click the installer to launch the setup wizard.</li>
+            <li>Follow the on-screen instructions: select the installation directory, choose whether to create a desktop shortcut, and click <strong>Install</strong>.</li>
+            <li>Once the installation completes, check "Launch SukirthiTech Bulk Pdf Signer" and click <strong>Finish</strong>.</li>
+        </ol>
+
+        <div class="callout warning">
+            <div class="callout-title">Smart Card Driver Prerequisite</div>
+            <p>If you plan to use a physical USB token (like ePass2003 or HYP2003), make sure to install the drivers supplied by your Certificate Authority (CA) before running the signer. Without these drivers, Windows will not recognize the smart card reader interface.</p>
+        </div>
+        
+        <div class="page-footer">
+            <span>SukirthiTech Bulk Pdf Signer User Guide</span>
+            <span>Page 4</span>
+        </div>
+    </div>
+
+    <!-- PAGE 5: GETTING STARTED DASHBOARD -->
+    <div class="page">
+        <h1>4. Getting Started</h1>
+        <p>
+            When you first open SukirthiTech Bulk Pdf Signer, the main dashboard will be presented. The layout is structured logically into four numbered sections corresponding to the signing workflow:
+        </p>
+        <ol>
+            <li><strong>Source PDF Files:</strong> Select a single file or a folder containing multiple PDFs.</li>
+            <li><strong>Destination Folder:</strong> Select where the signed PDFs should be saved.</li>
+            <li><strong>Digital Certificate:</strong> Select the certificate source (USB Token or PFX file) and view certificate details.</li>
+            <li><strong>Operations:</strong> Customize the signature appearance, share the files, or apply the signature.</li>
+        </ol>
+
+        <div class="screenshot-container">
+            <img src="screenshots/01_main_dashboard.png" class="screenshot" alt="Main Dashboard Layout" />
+            <div class="screenshot-caption">Figure 4.1: SukirthiTech Bulk Pdf Signer Main Dashboard</div>
+        </div>
+
+        <h2>Selecting PDF Files</h2>
+        <p>To prepare your documents for signing:</p>
+        <ul>
+            <li>Select <strong>Single PDF File</strong> to sign one document, then click <strong>Browse...</strong> to select the file, or drag and drop a PDF file anywhere into the dotted "Drag & Drop" panel.</li>
+            <li>Select <strong>PDF Folder</strong> to enable batch signing. Click <strong>Browse...</strong> to select the folder containing your PDFs, or drag and drop a folder into the drag-and-drop panel.</li>
+        </ul>
+        
+        <div class="page-footer">
+            <span>SukirthiTech Bulk Pdf Signer User Guide</span>
+            <span>Page 5</span>
+        </div>
+    </div>
+
+    <!-- PAGE 6: SELECTING CERTIFICATES -->
+    <div class="page">
+        <h1>5. Selecting Certificates</h1>
+        <p>
+            SukirthiTech Bulk Pdf Signer integrates natively with Windows security providers. Select your certificate source in Section 3:
+        </p>
+
+        <h2>USB Token / Smart Card Workflow</h2>
+        <ol>
+            <li>Insert your USB Cryptographic Token (e.g., HYP2003) into your computer's USB port.</li>
+            <li>Select <strong>Smart Card / USB Token</strong> in Section 3.</li>
+            <li>Click <strong>Refresh</strong>. The application will scan the Windows certificate store and list all available signatures in the dropdown menu.</li>
+            <li>Select your certificate from the dropdown list. The application will automatically detect the USB token hardware (e.g., displaying "Valid (HYP2003 USB Token)" and show its details in the green verification card below).</li>
+        </ol>
+
+        <div class="screenshot-container">
+            <img src="screenshots/03_certificate_selection.png" class="screenshot" alt="Certificate Selection Card" />
+            <div class="screenshot-caption">Figure 5.1: USB Token detected with active validity status</div>
+        </div>
+
+        <h2>PFX Certificate Workflow</h2>
+        <ol>
+            <li>Select the <strong>PFX File</strong> radio option in Section 3.</li>
+            <li>Click <strong>Browse PFX</strong> to choose your <code>.pfx</code> or <code>.p12</code> certificate file.</li>
+            <li>Enter the corresponding certificate password in the text field. The application will immediately validate the credentials and display the certificate owner details.</li>
+        </ol>
+        
+        <div class="page-footer">
+            <span>SukirthiTech Bulk Pdf Signer User Guide</span>
+            <span>Page 6</span>
+        </div>
+    </div>
+
+    <!-- PAGE 7: SIGNATURE APPEARANCE -->
+    <div class="page">
+        <h1>6. Signature Appearance Customization</h1>
+        <p>
+            SukirthiTech Bulk Pdf Signer gives you complete control over how your signature is rendered on the document. Click the <strong>Signature Appearance</strong> button in the main window to open the settings dialog.
+        </p>
+
+        <div class="screenshot-container">
+            <img src="screenshots/04_signature_appearance.png" class="screenshot" alt="Signature Appearance Config Dialog" />
+            <div class="screenshot-caption">Figure 6.1: Signature Appearance Settings and Layout Designer</div>
+        </div>
+
+        <h2>Appearance Capabilities</h2>
+        <ul>
+            <li><strong>Validity Overlays:</strong> Add validity overlays colored green for valid, red for invalid, and amber for expired/unknown signatures.</li>
+            <li><strong>Placement:</strong> Choose a preset position or enter exact X/Y coordinates in points. You can also <strong>drag the signature box</strong> in the preview pane to manually position it.</li>
+            <li><strong>Page Selection:</strong> Select whether to sign the First page, Last page, All pages, or enter a custom page range (e.g., <code>1, 3, 5</code>).</li>
+        </ul>
+        
+        <div class="page-footer">
+            <span>SukirthiTech Bulk Pdf Signer User Guide</span>
+            <span>Page 7</span>
+        </div>
+    </div>
+
+    <!-- PAGE 8: BULK SIGNING & SHARED DASHBOARD -->
+    <div class="page">
+        <h1>7. Bulk Signing & Share Dashboard</h1>
+        <p>
+            Once configured, click the primary <strong>Apply Digital Signature</strong> button to initiate the signing process.
+        </p>
+
+        <h2>Execution States</h2>
+        <p>
+            During signing, the application displays execution statistics in a 3-card grid (Processed, Successful, Failed), updates the progress bar, and logs detailed execution messages in the Activity Log.
+        </p>
+
+        <div class="screenshot-container">
+            <img src="screenshots/06_bulk_signing.png" class="screenshot" alt="Batch Signing in Progress" />
+            <div class="screenshot-caption">Figure 7.1: Bulk signing progress dashboard</div>
+        </div>
+
+        <p>
+            Upon signing a single document, a prompt will offer to open the **Sharing Dashboard** (or click **Share Signed PDF**). This features two tabs:
+        </p>
+        <ul>
+            <li><strong>WhatsApp Sharing:</strong> Copies the signed file to your clipboard and redirects to WhatsApp Web/Desktop. Press <kbd>Ctrl</kbd> + <kbd>V</kbd> to paste and send.</li>
+            <li><strong>Email (SMTP) Dispatch:</strong> Configures SMTP server settings to automatically email the signed PDF.</li>
+        </ul>
+        
+        <div class="page-footer">
+            <span>SukirthiTech Bulk Pdf Signer User Guide</span>
+            <span>Page 8</span>
+        </div>
+    </div>
+
+    <!-- PAGE 9: CERTIFICATE PROVIDERS & TROUBLESHOOTING -->
+    <div class="page">
+        <h1>8. Certificate Providers & Troubleshooting</h1>
+
+        <h2>Supported Certificate Providers</h2>
+        <p>
+            Compatible with all major licensed certifying authorities (CAs) and cryptographic tokens:
+        </p>
+        <ul>
+            <li><strong>Cryptographic Tokens:</strong> ePass2003, HyperPKI (HYP2003), Watchdata, Proxkey, SafeNet eToken.</li>
+            <li><strong>Indian Certifying Authorities:</strong> eMudhra, VSign, Capricorn, Pantasign, Sify, NSDL.</li>
+            <li><strong>Global CAs:</strong> DigiCert, GlobalSign, Sectigo, Entrust.</li>
+        </ul>
+
+        <h2>Troubleshooting Guide</h2>
+        
+        <h3>1. "No Certificates Found" in Smart Card Dropdown</h3>
+        <p style="font-size: 13px; margin-left: 10px;">
+            <strong>Solution:</strong> Install the token driver manager from the CD-ROM drive created when inserting the token. Open Windows Certificate Manager (press <kbd>Win</kbd> + <kbd>R</kbd>, type <code>certmgr.msc</code>) and check under Personal &rarr; Certificates to verify your certificate.
+        </p>
+
+        <h3>2. "The file is currently open in another application" Error</h3>
+        <p style="font-size: 13px; margin-left: 10px;">
+            <strong>Solution:</strong> Close all open instances of the PDF file in Adobe Reader, web browsers, or email clients, and click <strong>Apply Digital Signature</strong> again.
+        </p>
+
+        <h3>3. Adobe Reader shows "Signature Validity is UNKNOWN"</h3>
+        <p style="font-size: 13px; margin-left: 10px;">
+            <strong>Solution:</strong> In Adobe Reader, navigate to <strong>Edit &rarr; Preferences &rarr; Signatures &rarr; Verification &rarr; More...</strong>. Check the option <strong>Validating Signatures using Windows Integration</strong>.
+        </p>
+        
+        <div class="page-footer">
+            <span>SukirthiTech Bulk Pdf Signer User Guide</span>
+            <span>Page 9</span>
+        </div>
+    </div>
+
+    <!-- PAGE 10: FAQ & SECURITY -->
+    <div class="page">
+        <h1>9. FAQ & Security Notes</h1>
+
+        <h2>Frequently Asked Questions</h2>
+        
+        <h3>Q: Can I remove the border from the visible signature?</h3>
+        <p><strong>A:</strong> No. According to the PDF specification, digital signatures must have a bounding border area to be selectable and interactive. SukirthiTech Bulk Pdf Signer uses the thinnest possible border (1 pt) as the minimum.</p>
+
+        <h3>Q: Does the application send my PDF files to a server?</h3>
+        <p><strong>A:</strong> No. The application does all cryptographic hashing, layout calculations, and PDF modifications entirely offline on your local computer. No document data is ever sent over the network.</p>
+
+        <h3>Q: Can I sign multiple pages in the same PDF?</h3>
+        <p><strong>A:</strong> Yes. Under the Signature Appearance settings, you can configure the page range. Choosing "All Pages" will apply the signature to every single page of the document.</p>
+
+        <h2>Security Notes</h2>
+        <ul>
+            <li><strong>SHA-256 Detached Signing:</strong> Signatures are applied as detached Cryptographic Message Syntax (CMS) envelopes, ensuring that any tampering with the PDF after signing will instantly invalidate the signature.</li>
+            <li><strong>TSA Timestamping:</strong> If an active internet connection is available, the signer automatically queries trusted Time Stamping Authorities to embed a cryptographically verified timestamp.</li>
+        </ul>
+        
+        <div class="page-footer">
+            <span>SukirthiTech Bulk Pdf Signer User Guide</span>
+            <span>Page 10</span>
+        </div>
+    </div>
+
+    <!-- PAGE 11: LICENSING & SUPPORT -->
+    <div class="page">
+        <h1>10. Licensing & Support</h1>
+
+        <div class="screenshot-container">
+            <img src="screenshots/10_license_activation.png" class="screenshot" alt="License Activation Form" style="max-width: 60%;" />
+            <div class="screenshot-caption">Figure 10.1: Product activation and licensing manager</div>
+        </div>
+
+        <h2>License Activation</h2>
+        <p>
+            SukirthiTech Bulk Pdf Signer comes with a free 10-day trial. To unlock the full permanent license:
+        </p>
+        <ol>
+            <li>Click <strong>Help &rarr; Activate License</strong> from the menu bar.</li>
+            <li>Copy the 16-character <strong>Hardware ID</strong> generated for your computer.</li>
+            <li>Email this Hardware ID to <code>support@sukirthi.com</code> to purchase a key.</li>
+            <li>Enter your received 20-character License Key and click <strong>Activate Now</strong>.</li>
+        </ol>
+
+        <h2>Contact Information</h2>
+        
+        <div style="background-color: #faf9f8; border: 1px solid #cbd5e1; border-radius: 8px; padding: 15px; margin-top: 15px;">
+            <strong style="color: #0078d4; font-size: 15px;">Sukirthi Technologies</strong><br />
+            <strong>Email Support:</strong> <a href="mailto:support@sukirthi.com">support@sukirthi.com</a><br />
+            <strong>Mobile Hotline:</strong> +91 78290 02828<br />
+            <span style="font-size:11px; color:#605e5c;">Technology Partner: GlowDigit Technologies</span>
+        </div>
+        
+        <div class="page-footer">
+            <span>SukirthiTech Bulk Pdf Signer User Guide</span>
+            <span>Page 11</span>
+        </div>
+    </div>
+
+</body>
+</html>
+
