@@ -16,6 +16,7 @@ namespace GlowDigitTechnologiesPDFSigner
         // UI Controls - Left Configuration Panel
         private CheckBox chkVisible = null!;
         private CheckBox chkShowValidity = null!;
+        private CheckBox chkShowTimestamp = null!;
         private ComboBox cmbOverlayStyle = null!;
         private ComboBox cmbPresetPosition = null!;
         private NumericUpDown numX = null!;
@@ -356,11 +357,11 @@ namespace GlowDigitTechnologiesPDFSigner
             TableLayoutPanel tlpVisibility = new TableLayoutPanel();
             tlpVisibility.Dock = DockStyle.Fill;
             tlpVisibility.AutoSize = true;
-            tlpVisibility.Padding = new Padding((int)(12 * dpiScale), (int)(6 * dpiScale), (int)(12 * dpiScale), (int)(6 * dpiScale));
+            tlpVisibility.Padding = new Padding((int)(8 * dpiScale), (int)(6 * dpiScale), (int)(8 * dpiScale), (int)(6 * dpiScale));
             tlpVisibility.ColumnCount = 1;
             tlpVisibility.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-            tlpVisibility.RowCount = 5;
-            for (int i = 0; i < 5; i++)
+            tlpVisibility.RowCount = 3;
+            for (int i = 0; i < 3; i++)
                 tlpVisibility.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             pnlVisibility.Controls.Add(tlpVisibility);
 
@@ -368,30 +369,71 @@ namespace GlowDigitTechnologiesPDFSigner
             lblVisibilityHeader.Text = "Visible Signature";
             lblVisibilityHeader.Font = new Font("Segoe UI Semibold", 9.5F, FontStyle.Bold); // Stronger card header
             lblVisibilityHeader.ForeColor = ColorPrimary;
-            lblVisibilityHeader.Margin = new Padding(0, 0, 0, (int)(2 * dpiScale));
+            lblVisibilityHeader.Margin = new Padding((int)(4 * dpiScale), 0, 0, (int)(2 * dpiScale));
             lblVisibilityHeader.AutoSize = true;
             tlpVisibility.Controls.Add(lblVisibilityHeader, 0, 0);
 
+            FlowLayoutPanel flpVisibilityChecks = new FlowLayoutPanel();
+            flpVisibilityChecks.Dock = DockStyle.Fill;
+            flpVisibilityChecks.AutoSize = true;
+            flpVisibilityChecks.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            flpVisibilityChecks.FlowDirection = FlowDirection.LeftToRight;
+            flpVisibilityChecks.WrapContents = false;
+            flpVisibilityChecks.Margin = new Padding(0, (int)(2 * dpiScale), 0, (int)(2 * dpiScale));
+            tlpVisibility.Controls.Add(flpVisibilityChecks, 0, 1);
+
+            Font checkFont = new Font("Segoe UI", 7.5F);
+
             chkVisible = new CheckBox();
             chkVisible.Text = "Enable visible signature stamp";
-            chkVisible.Font = new Font("Segoe UI", 8.5F);
+            chkVisible.Font = checkFont;
             chkVisible.ForeColor = ColorText;
-            chkVisible.Margin = new Padding(0, (int)(2 * dpiScale), 0, (int)(2 * dpiScale));
+            chkVisible.Margin = new Padding(0, 0, (int)(2 * dpiScale), 0);
             chkVisible.AutoSize = true;
             chkVisible.CheckedChanged += ChkVisible_CheckedChanged;
-            tlpVisibility.Controls.Add(chkVisible, 0, 1);
+            flpVisibilityChecks.Controls.Add(chkVisible);
+
+            Label lblSep1 = new Label();
+            lblSep1.Text = "|";
+            lblSep1.Font = checkFont;
+            lblSep1.ForeColor = Color.FromArgb(180, 180, 180);
+            lblSep1.AutoSize = true;
+            lblSep1.Margin = new Padding(0, (int)(2 * dpiScale), (int)(2 * dpiScale), 0);
+            flpVisibilityChecks.Controls.Add(lblSep1);
 
             chkShowValidity = new CheckBox();
             chkShowValidity.Text = "Show Signature Validity Indicator";
-            chkShowValidity.Font = new Font("Segoe UI", 8.5F);
-            chkShowValidity.Margin = new Padding(0, (int)(2 * dpiScale), 0, (int)(2 * dpiScale));
+            chkShowValidity.Font = checkFont;
+            chkShowValidity.ForeColor = ColorText;
+            chkShowValidity.Margin = new Padding(0, 0, (int)(2 * dpiScale), 0);
             chkShowValidity.AutoSize = true;
             chkShowValidity.CheckedChanged += (s, e) => {
                 cmbOverlayStyle.Enabled = chkShowValidity.Checked;
                 if (cmbOverlayStyle.Parent is Panel p) p.Enabled = chkShowValidity.Checked;
                 pnlLivePreview.Invalidate();
             };
-            tlpVisibility.Controls.Add(chkShowValidity, 0, 2);
+            flpVisibilityChecks.Controls.Add(chkShowValidity);
+
+            Label lblSep2 = new Label();
+            lblSep2.Text = "|";
+            lblSep2.Font = checkFont;
+            lblSep2.ForeColor = Color.FromArgb(180, 180, 180);
+            lblSep2.AutoSize = true;
+            lblSep2.Margin = new Padding(0, (int)(2 * dpiScale), (int)(2 * dpiScale), 0);
+            flpVisibilityChecks.Controls.Add(lblSep2);
+
+            chkShowTimestamp = new CheckBox();
+            chkShowTimestamp.Text = "Show Signature Timestamp";
+            chkShowTimestamp.Font = checkFont;
+            chkShowTimestamp.ForeColor = ColorText;
+            chkShowTimestamp.Checked = true;
+            chkShowTimestamp.Margin = new Padding(0, 0, 0, 0);
+            chkShowTimestamp.AutoSize = true;
+            chkShowTimestamp.CheckedChanged += (s, e) => {
+                UpdateSizeWarning();
+                pnlLivePreview.Invalidate();
+            };
+            flpVisibilityChecks.Controls.Add(chkShowTimestamp);
 
             // Overlay Style — indented under validity checkbox
             TableLayoutPanel tlpOverlay = new TableLayoutPanel();
@@ -403,7 +445,7 @@ namespace GlowDigitTechnologiesPDFSigner
             tlpOverlay.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
             tlpOverlay.RowCount = 1;
             tlpOverlay.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            tlpVisibility.Controls.Add(tlpOverlay, 0, 3);
+            tlpVisibility.Controls.Add(tlpOverlay, 0, 2);
 
             Label lblOverlayStyle = new Label();
             lblOverlayStyle.Text = "Overlay Style:";
@@ -1073,6 +1115,7 @@ namespace GlowDigitTechnologiesPDFSigner
         private void BtnReset_Click(object? sender, EventArgs e)
         {
             chkVisible.Checked = true;
+            chkShowTimestamp.Checked = true;
             txtReason.Text = "I am the author of this document";
             txtLocation.Text = "";
             txtContact.Text = "";
@@ -1152,6 +1195,10 @@ namespace GlowDigitTechnologiesPDFSigner
             bool supportsValidity = chkVisible.Checked &&
                 (activeMode == SignatureRenderMode.TextOnly || activeMode == SignatureRenderMode.ImageAndText);
             chkShowValidity.Enabled = supportsValidity;
+            if (chkShowTimestamp != null)
+            {
+                chkShowTimestamp.Enabled = chkVisible.Checked && activeMode != SignatureRenderMode.ImageOnly;
+            }
 
             if (!supportsValidity)
             {
@@ -1570,7 +1617,7 @@ namespace GlowDigitTechnologiesPDFSigner
                 // Use the effective render mode: if overlay is off, force TextOnly regardless of combobox value.
                 RenderMode = chkUseImage.Checked ? (SignatureRenderMode)cmbRenderMode.SelectedIndex : SignatureRenderMode.TextOnly,
                 ShowSignerName = config.ShowSignerName,
-                ShowDate = config.ShowDate,
+                ShowDate = chkShowTimestamp.Checked,
                 ShowReason = config.ShowReason,
                 ShowLocation = config.ShowLocation,
                 ShowContact = config.ShowContact,
@@ -1864,6 +1911,7 @@ namespace GlowDigitTechnologiesPDFSigner
 
             chkVisible.Checked = config.Visible;
             chkShowValidity.Checked = config.ShowValidityOverlay;
+            chkShowTimestamp.Checked = config.ShowDate;
             if (config.OverlayStyle == OverlayStyle.DiagonalWatermark)
                 cmbOverlayStyle.SelectedIndex = 0;
             else
@@ -2166,6 +2214,8 @@ namespace GlowDigitTechnologiesPDFSigner
             // Save user intent directly. Image-mode suppression is applied at render time
             // in both the live preview and PDFSigner, so the stored value reflects what the user chose.
             config.ShowValidityOverlay = chkShowValidity.Checked;
+            config.ShowDate = chkShowTimestamp.Checked;
+            Properties.Settings.Default.ShowSignatureTimestamp = chkShowTimestamp.Checked;
             config.OverlayStyle = cmbOverlayStyle.SelectedIndex == 0 ? OverlayStyle.DiagonalWatermark : OverlayStyle.StatusBadge;
             config.Reason = txtReason.Text;
             config.Location = txtLocation.Text;
@@ -2252,7 +2302,7 @@ namespace GlowDigitTechnologiesPDFSigner
                     UseHandwrittenSignatureImage = chkUseImage.Checked,
                     RenderMode = activeMode,
                     ShowSignerName = config.ShowSignerName,
-                    ShowDate = config.ShowDate,
+                    ShowDate = chkShowTimestamp.Checked,
                     ShowReason = config.ShowReason,
                     ShowLocation = config.ShowLocation,
                     ShowContact = config.ShowContact,
@@ -2358,6 +2408,9 @@ namespace GlowDigitTechnologiesPDFSigner
             if (totalWidth <= 0) totalWidth = this.ClientSize.Width;
             if (totalWidth <= 0) totalWidth = 1100;
 
+            float dpiScale = this.DeviceDpi / 96f;
+            int minVisibleChecksDist = (int)(540 * dpiScale);
+
             try
             {
                 using (var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\GlowDigit\PDFSigner"))
@@ -2368,6 +2421,7 @@ namespace GlowDigitTechnologiesPDFSigner
                         if (val is int dist)
                         {
                             int maxDist = totalWidth - minPanel2;
+                            if (dist < minVisibleChecksDist) dist = minVisibleChecksDist;
                             if (dist < minPanel1) dist = minPanel1;
                             if (dist > maxDist) dist = maxDist;
                             if (dist >= minPanel1 && dist <= maxDist)
@@ -2381,8 +2435,8 @@ namespace GlowDigitTechnologiesPDFSigner
             }
             catch { }
 
-            // Default: 35% of total width (enforced by bounds)
-            int calcDefault = (int)(totalWidth * 0.35f);
+            // Default: ~50% of total width so all three horizontal checkboxes fit cleanly
+            int calcDefault = Math.Max((int)(totalWidth * 0.50f), minVisibleChecksDist);
             if (calcDefault < minPanel1) calcDefault = minPanel1;
             int maxCalc = totalWidth - minPanel2;
             if (calcDefault > maxCalc) calcDefault = maxCalc;
@@ -2472,6 +2526,12 @@ namespace GlowDigitTechnologiesPDFSigner.Properties
         {
             get => GetRegistryValue("HandwrittenExpanded", false);
             set => SetRegistryValue("HandwrittenExpanded", value);
+        }
+
+        public bool ShowSignatureTimestamp
+        {
+            get => GetRegistryValue("ShowSignatureTimestamp", true);
+            set => SetRegistryValue("ShowSignatureTimestamp", value);
         }
         
         private bool GetRegistryValue(string name, bool defaultValue)

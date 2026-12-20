@@ -105,7 +105,10 @@ namespace GlowDigitTechnologiesPDFSigner
         {
             certManager = new CertificateManager();
             pdfSigner = new PDFSigner();
-            signatureConfig = new SignatureConfig();
+            signatureConfig = new SignatureConfig
+            {
+                ShowDate = Properties.Settings.Default.ShowSignatureTimestamp
+            };
             
             durationTimer = new System.Windows.Forms.Timer();
             durationTimer.Interval = 1000;
