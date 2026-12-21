@@ -79,6 +79,23 @@ namespace GlowDigitTechnologiesPDFSigner
         // Right Panel - Live Preview Panel
         private Panel pnlLivePreview = null!;
         private SplitContainer splitMain = null!;
+
+        // Real PDF preview state
+        private readonly string? _previewPdfPath;
+        private readonly PdfPreviewRenderer _pdfRenderer = new PdfPreviewRenderer();
+        private Bitmap? _currentPageBitmap;
+        private int _currentPageIndex = 0;
+        private float _currentPageWidthPt = 600f;
+        private float _currentPageHeightPt = 842f;
+        private bool _isLoadingPdf = false;
+        private bool _pdfLoadFailed = false;
+        private bool _pageRenderFailed = false;
+        private string? _previewErrorMessage;
+        private System.Threading.CancellationTokenSource? _renderCts;
+        private Button btnPrevPage = null!;
+        private Button btnNextPage = null!;
+        private Label lblPageNav = null!;
+        private Button btnRetryPreview = null!;
         
         // Zoom and status displays
         private float zoomFactor = 1.0f; // 1.0 = Fit Page
@@ -100,8 +117,9 @@ namespace GlowDigitTechnologiesPDFSigner
         private readonly Color ColorTextSecondary = Color.FromArgb(96, 94, 92);
         private readonly Color ColorBorder = Color.FromArgb(224, 224, 224);
 
-        public SignatureAppearanceForm(SignatureConfig currentConfig, System.Security.Cryptography.X509Certificates.X509Certificate2? selectedCert)
+        public SignatureAppearanceForm(SignatureConfig currentConfig, System.Security.Cryptography.X509Certificates.X509Certificate2? selectedCert, string? previewPdfPath = null)
         {
+            _previewPdfPath = previewPdfPath;
             originalValidationStatus = currentConfig.ValidationStatus;
             config = new SignatureConfig
             {
@@ -237,13 +255,13 @@ namespace GlowDigitTechnologiesPDFSigner
             tlpPreviewHeader.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
 #if DEBUG
             tlpPreviewHeader.ColumnCount = 4;
-            tlpPreviewHeader.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, (int)(150 * dpiScale)));
+            tlpPreviewHeader.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, (int)(122 * dpiScale)));
             tlpPreviewHeader.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-            tlpPreviewHeader.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, (int)(85 * dpiScale)));
-            tlpPreviewHeader.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, (int)(85 * dpiScale)));
+            tlpPreviewHeader.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, (int)(66 * dpiScale)));
+            tlpPreviewHeader.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, (int)(66 * dpiScale)));
 #else
             tlpPreviewHeader.ColumnCount = 2;
-            tlpPreviewHeader.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, (int)(150 * dpiScale)));
+            tlpPreviewHeader.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, (int)(122 * dpiScale)));
             tlpPreviewHeader.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
 #endif
             tlpPreviewHeader.RowCount = 1;
@@ -252,7 +270,7 @@ namespace GlowDigitTechnologiesPDFSigner
 
             Label lblPreviewTitle = new Label();
             lblPreviewTitle.Text = "Live Placement Preview";
-            lblPreviewTitle.Font = new Font("Segoe UI Semibold", 9.5F, FontStyle.Bold);
+            lblPreviewTitle.Font = new Font("Segoe UI Semibold", 8.0F, FontStyle.Bold);
             lblPreviewTitle.ForeColor = Color.FromArgb(50, 49, 48);
             lblPreviewTitle.Dock = DockStyle.Fill;
             lblPreviewTitle.TextAlign = ContentAlignment.MiddleLeft;
@@ -265,10 +283,10 @@ namespace GlowDigitTechnologiesPDFSigner
             flpZoom.Margin = new Padding(0);
             tlpPreviewHeader.Controls.Add(flpZoom, 1, 0);
 
-            void StyleZoomButton(Button btn, string mode, float factor)
+            void StyleZoomButton(Button btn, string mode, float factor, int widthPx = 32)
             {
-                btn.Size = new Size((int)(36 * dpiScale), (int)(20 * dpiScale));
-                btn.Font = new Font("Segoe UI", 7.5F);
+                btn.Size = new Size((int)(widthPx * dpiScale), (int)(20 * dpiScale));
+                btn.Font = new Font("Segoe UI", 6.8F);
                 btn.Margin = new Padding((int)(1 * dpiScale), (int)(3 * dpiScale), (int)(1 * dpiScale), 0);
                 UITheme.StyleSecondaryButton(btn);
                 btn.Click += (s, e) => {
@@ -280,14 +298,14 @@ namespace GlowDigitTechnologiesPDFSigner
                 flpZoom.Controls.Add(btn);
             }
 
-            StyleZoomButton(new Button { Text = "25%" }, "Value", 0.25f);
-            StyleZoomButton(new Button { Text = "50%" }, "Value", 0.50f);
-            StyleZoomButton(new Button { Text = "100%" }, "Value", 1.0f);
-            StyleZoomButton(new Button { Text = "Fit" }, "Fit", 1.0f);
+            StyleZoomButton(new Button { Text = "25%" }, "Value", 0.25f, 32);
+            StyleZoomButton(new Button { Text = "50%" }, "Value", 0.50f, 32);
+            StyleZoomButton(new Button { Text = "100%" }, "Value", 1.0f, 36);
+            StyleZoomButton(new Button { Text = "Fit" }, "Fit", 1.0f, 26);
 
             Button btnResetZoom = new Button { Text = "Reset Zoom" };
             btnResetZoom.Size = new Size((int)(68 * dpiScale), (int)(20 * dpiScale));
-            btnResetZoom.Font = new Font("Segoe UI", 7.5F);
+            btnResetZoom.Font = new Font("Segoe UI", 6.8F);
             btnResetZoom.Margin = new Padding((int)(1 * dpiScale), (int)(3 * dpiScale), (int)(1 * dpiScale), 0);
             UITheme.StyleSecondaryButton(btnResetZoom);
             btnResetZoom.Click += (s, e) => {
@@ -300,13 +318,41 @@ namespace GlowDigitTechnologiesPDFSigner
 
             Button btnCenterPage = new Button { Text = "Center Page" };
             btnCenterPage.Size = new Size((int)(72 * dpiScale), (int)(20 * dpiScale));
-            btnCenterPage.Font = new Font("Segoe UI", 7.5F);
-            btnCenterPage.Margin = new Padding((int)(1 * dpiScale), (int)(3 * dpiScale), (int)(1 * dpiScale), 0);
+            btnCenterPage.Font = new Font("Segoe UI", 6.8F);
+            btnCenterPage.Margin = new Padding((int)(1 * dpiScale), (int)(3 * dpiScale), (int)(3 * dpiScale), 0);
             UITheme.StyleSecondaryButton(btnCenterPage);
             btnCenterPage.Click += (s, e) => {
                 CenterPage();
             };
             flpZoom.Controls.Add(btnCenterPage);
+
+            btnPrevPage = new Button { Text = "◀" };
+            btnPrevPage.Size = new Size((int)(20 * dpiScale), (int)(20 * dpiScale));
+            btnPrevPage.Font = new Font("Segoe UI", 6.8F);
+            btnPrevPage.Margin = new Padding((int)(1 * dpiScale), (int)(3 * dpiScale), (int)(1 * dpiScale), 0);
+            btnPrevPage.Enabled = false;
+            UITheme.StyleSecondaryButton(btnPrevPage);
+            btnPrevPage.Click += async (s, e) => await NavigateToPageAsync(_currentPageIndex - 1);
+            flpZoom.Controls.Add(btnPrevPage);
+
+            lblPageNav = new Label();
+            lblPageNav.Text = "0 / 0";
+            lblPageNav.Font = new Font("Segoe UI", 7.0F);
+            lblPageNav.ForeColor = ColorTextSecondary;
+            lblPageNav.AutoSize = false;
+            lblPageNav.Size = new Size((int)(34 * dpiScale), (int)(20 * dpiScale));
+            lblPageNav.TextAlign = ContentAlignment.MiddleCenter;
+            lblPageNav.Margin = new Padding(0, (int)(3 * dpiScale), 0, 0);
+            flpZoom.Controls.Add(lblPageNav);
+
+            btnNextPage = new Button { Text = "▶" };
+            btnNextPage.Size = new Size((int)(20 * dpiScale), (int)(20 * dpiScale));
+            btnNextPage.Font = new Font("Segoe UI", 6.8F);
+            btnNextPage.Margin = new Padding((int)(1 * dpiScale), (int)(3 * dpiScale), (int)(1 * dpiScale), 0);
+            btnNextPage.Enabled = false;
+            UITheme.StyleSecondaryButton(btnNextPage);
+            btnNextPage.Click += async (s, e) => await NavigateToPageAsync(_currentPageIndex + 1);
+            flpZoom.Controls.Add(btnNextPage);
 
 #if DEBUG
             lblDimensions = new Label();
@@ -337,6 +383,21 @@ namespace GlowDigitTechnologiesPDFSigner
             pnlLivePreview.MouseMove += PnlLivePreview_MouseMove;
             pnlLivePreview.MouseUp += PnlLivePreview_MouseUp;
             pnlPreviewCard.Controls.Add(pnlLivePreview);
+
+            btnRetryPreview = new Button { Text = "Retry Preview" };
+            btnRetryPreview.Size = new Size((int)(96 * dpiScale), (int)(26 * dpiScale));
+            btnRetryPreview.Font = new Font("Segoe UI Semibold", 8.0F, FontStyle.Bold);
+            btnRetryPreview.Visible = false;
+            UITheme.StyleSecondaryButton(btnRetryPreview);
+            btnRetryPreview.Click += async (s, e) =>
+            {
+                btnRetryPreview.Visible = false;
+                if (_pdfRenderer.IsLoaded)
+                    await NavigateToPageAsync(_currentPageIndex);
+                else
+                    await LoadPreviewPdfAsync();
+            };
+            pnlLivePreview.Controls.Add(btnRetryPreview);
 
             pnlPreviewCard.Resize += (s, e) => {
                 pnlLivePreview.Size = new Size(pnlPreviewCard.Width - (int)(20 * dpiScale), pnlPreviewCard.Height - (int)(42 * dpiScale));
@@ -1513,32 +1574,76 @@ namespace GlowDigitTechnologiesPDFSigner
                 e.Graphics.FillRectangle(shadowInner, sheetX + 5, sheetY + 5, sheetW - 1, sheetH - 1);
             }
 
-            // Draw white page
+            // Draw white page background
             using (SolidBrush pageBrush = new SolidBrush(Color.White))
             {
                 e.Graphics.FillRectangle(pageBrush, rectSheet);
             }
-            using (Pen pageBorder = new Pen(Color.FromArgb(180, 182, 185), 1))
-            {
-                e.Graphics.DrawRectangle(pageBorder, rectSheet);
-            }
 
-            // Draw generic document mockup lines representing text on the page
-            using (Pen textLinePen = new Pen(Color.FromArgb(230, 232, 235), 3))
+            // Draw real rendered PDF page if loaded, clear error if failed, or simulated template when no PDF is selected
+            if (_currentPageBitmap != null)
             {
-                int startLineY = sheetY + 30;
-                int endLineY = sheetY + sheetH - 40;
-                for (int ly = startLineY; ly < endLineY; ly += 18)
+                e.Graphics.DrawImage(_currentPageBitmap, rectSheet);
+                using (Pen pageBorder = new Pen(Color.FromArgb(180, 182, 185), 1))
                 {
-                    if (ly > sheetY + 40 && ly < sheetY + 120) continue; // Leave some space for visual variation
-                    e.Graphics.DrawLine(textLinePen, sheetX + 20, ly, sheetX + sheetW - 20, ly);
+                    e.Graphics.DrawRectangle(pageBorder, rectSheet);
                 }
             }
-
-            // Paint PDF page header details representation
-            using (SolidBrush brandBrush = new SolidBrush(Color.FromArgb(120, 150, 180)))
+            else if (_pdfLoadFailed || _pageRenderFailed)
             {
-                e.Graphics.FillRectangle(brandBrush, sheetX + 20, sheetY + 15, sheetW * 0.35f, 8);
+                using (Pen pageBorder = new Pen(Color.FromArgb(220, 180, 180), 1))
+                {
+                    e.Graphics.DrawRectangle(pageBorder, rectSheet);
+                }
+
+                string errTitle = "Unable to render PDF preview";
+                string errDetail = string.IsNullOrWhiteSpace(_previewErrorMessage)
+                    ? "Ensure the selected file is a valid, unlocked PDF document."
+                    : _previewErrorMessage;
+                using (Font titleFont = new Font("Segoe UI Semibold", 10F, FontStyle.Bold))
+                using (Font detailFont = new Font("Segoe UI", 8.5F, FontStyle.Regular))
+                using (SolidBrush errBrush = new SolidBrush(Color.FromArgb(185, 28, 28)))
+                using (SolidBrush detailBrush = new SolidBrush(ColorTextSecondary))
+                using (StringFormat sfErr = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+                {
+                    RectangleF rTitle = new RectangleF(sheetX + 16, sheetY + sheetH / 2f - 48, sheetW - 32, 26);
+                    RectangleF rDetail = new RectangleF(sheetX + 16, sheetY + sheetH / 2f - 20, sheetW - 32, 48);
+                    e.Graphics.DrawString(errTitle, titleFont, errBrush, rTitle, sfErr);
+                    e.Graphics.DrawString(errDetail, detailFont, detailBrush, rDetail, sfErr);
+                }
+            }
+            else
+            {
+                using (Pen pageBorder = new Pen(Color.FromArgb(180, 182, 185), 1))
+                {
+                    e.Graphics.DrawRectangle(pageBorder, rectSheet);
+                }
+
+                // Simulated blank PDF page template when no PDF is selected (or while initial page loads)
+                using (Pen textLinePen = new Pen(Color.FromArgb(230, 232, 235), 3))
+                {
+                    int startLineY = sheetY + 30;
+                    int endLineY = sheetY + sheetH - 40;
+                    for (int ly = startLineY; ly < endLineY; ly += 18)
+                    {
+                        if (ly > sheetY + 40 && ly < sheetY + 120) continue;
+                        e.Graphics.DrawLine(textLinePen, sheetX + 20, ly, sheetX + sheetW - 20, ly);
+                    }
+                }
+
+                using (SolidBrush brandBrush = new SolidBrush(Color.FromArgb(120, 150, 180)))
+                {
+                    e.Graphics.FillRectangle(brandBrush, sheetX + 20, sheetY + 15, sheetW * 0.35f, 8);
+                }
+
+                if (_isLoadingPdf)
+                {
+                    using (Font msgFont = new Font("Segoe UI", 8.5F, FontStyle.Italic))
+                    using (SolidBrush msgBrush = new SolidBrush(ColorTextSecondary))
+                    {
+                        e.Graphics.DrawString("Loading PDF preview...", msgFont, msgBrush, sheetX + 12, sheetY + sheetH - 24);
+                    }
+                }
             }
 
             // If signature stamp not visible, skip stamp drawing
@@ -1547,10 +1652,9 @@ namespace GlowDigitTechnologiesPDFSigner
                 return;
             }
 
-            // Draw signature box representing coordinates
-            // Assuming standard PDF size coordinate context is approx 600 x 842 pt (A4)
-            float pdfDocW = 600f;
-            float pdfDocH = 842f;
+            // Draw signature box using the ACTUAL PDF page dimensions in points
+            float pdfDocW = _currentPageWidthPt > 0 ? _currentPageWidthPt : 600f;
+            float pdfDocH = _currentPageHeightPt > 0 ? _currentPageHeightPt : 842f;
 
             float scaleX = sheetW / pdfDocW;
             float scaleY = sheetH / pdfDocH;
@@ -2019,7 +2123,9 @@ namespace GlowDigitTechnologiesPDFSigner
         {
             float dpiScale = this.DeviceDpi / 96f;
             float margin = 12f * dpiScale;
-            float aspect = 1.414f;
+            float aspect = (_currentPageWidthPt > 0 && _currentPageHeightPt > 0)
+                ? (_currentPageHeightPt / _currentPageWidthPt)
+                : 1.414f;
 
             float viewportW = pnlLivePreview.ClientSize.Width;
             float viewportH = pnlLivePreview.ClientSize.Height;
@@ -2065,8 +2171,8 @@ namespace GlowDigitTechnologiesPDFSigner
             int sheetW = rectSheet.Width;
             int sheetH = rectSheet.Height;
 
-            float pdfDocW = 600f;
-            float pdfDocH = 842f;
+            float pdfDocW = _currentPageWidthPt > 0 ? _currentPageWidthPt : 600f;
+            float pdfDocH = _currentPageHeightPt > 0 ? _currentPageHeightPt : 842f;
 
             float scaleX = sheetW / pdfDocW;
             float scaleY = sheetH / pdfDocH;
@@ -2143,8 +2249,8 @@ namespace GlowDigitTechnologiesPDFSigner
             int sW = rect.Width;
             int sH = rect.Height;
 
-            float pW = 600f;
-            float pH = 842f;
+            float pW = _currentPageWidthPt > 0 ? _currentPageWidthPt : 600f;
+            float pH = _currentPageHeightPt > 0 ? _currentPageHeightPt : 842f;
 
             float sX = sW / pW;
             float sY = sH / pH;
@@ -2388,7 +2494,7 @@ namespace GlowDigitTechnologiesPDFSigner
             }
         }
 
-        private void SignatureAppearanceForm_Load(object? sender, EventArgs e)
+        private async void SignatureAppearanceForm_Load(object? sender, EventArgs e)
         {
             float dpiScale = this.DeviceDpi / 96f;
             
@@ -2398,6 +2504,112 @@ namespace GlowDigitTechnologiesPDFSigner
 
             LoadSplitterDistance();
             UpdateScrollBars();
+            await LoadPreviewPdfAsync();
+        }
+
+        private async System.Threading.Tasks.Task LoadPreviewPdfAsync()
+        {
+            if (string.IsNullOrWhiteSpace(_previewPdfPath) || !System.IO.File.Exists(_previewPdfPath))
+            {
+                UpdatePageNavControls();
+                pnlLivePreview.Invalidate();
+                return;
+            }
+
+            _isLoadingPdf = true;
+            _pdfLoadFailed = false;
+            _pageRenderFailed = false;
+            _previewErrorMessage = null;
+            btnRetryPreview.Visible = false;
+            pnlLivePreview.Invalidate();
+
+            bool loaded = await _pdfRenderer.LoadAsync(_previewPdfPath);
+            if (this.IsDisposed) return;
+
+            _isLoadingPdf = false;
+            if (!loaded)
+            {
+                _pdfLoadFailed = true;
+                _previewErrorMessage = _pdfRenderer.LastError;
+                ShowRetryButton();
+                UpdatePageNavControls();
+                pnlLivePreview.Invalidate();
+                return;
+            }
+
+            _currentPageIndex = 0;
+            await NavigateToPageAsync(0);
+        }
+
+        private async System.Threading.Tasks.Task NavigateToPageAsync(int pageIndex0Based)
+        {
+            if (!_pdfRenderer.IsLoaded) return;
+            if (pageIndex0Based < 0 || pageIndex0Based >= _pdfRenderer.PageCount) return;
+
+            _renderCts?.Cancel();
+            _renderCts?.Dispose();
+            _renderCts = new System.Threading.CancellationTokenSource();
+            var ct = _renderCts.Token;
+
+            _currentPageIndex = pageIndex0Based;
+            _pageRenderFailed = false;
+            _previewErrorMessage = null;
+            btnRetryPreview.Visible = false;
+
+            SizeF pagePt = _pdfRenderer.GetPageSizePoints(_currentPageIndex);
+            _currentPageWidthPt = pagePt.Width > 0 ? pagePt.Width : 600f;
+            _currentPageHeightPt = pagePt.Height > 0 ? pagePt.Height : 842f;
+
+            UpdatePageNavControls();
+            UpdateScrollBars();
+            pnlLivePreview.Invalidate();
+
+            int targetWidth = Math.Max(1000, pnlLivePreview.ClientSize.Width * 2);
+            Bitmap? bmp = await _pdfRenderer.RenderPageAsync(_currentPageIndex, targetWidth, ct);
+            if (this.IsDisposed || ct.IsCancellationRequested)
+            {
+                bmp?.Dispose();
+                return;
+            }
+
+            var oldBmp = _currentPageBitmap;
+            _currentPageBitmap = bmp;
+            oldBmp?.Dispose();
+
+            if (bmp == null)
+            {
+                _pageRenderFailed = true;
+                _previewErrorMessage = _pdfRenderer.LastError;
+                ShowRetryButton();
+            }
+
+            pnlLivePreview.Invalidate();
+        }
+
+        private void ShowRetryButton()
+        {
+            if (btnRetryPreview == null || pnlLivePreview == null) return;
+            btnRetryPreview.Location = new Point(
+                Math.Max(8, (pnlLivePreview.ClientSize.Width - btnRetryPreview.Width) / 2),
+                Math.Max(8, pnlLivePreview.ClientSize.Height / 2 + 34));
+            btnRetryPreview.Visible = true;
+            btnRetryPreview.BringToFront();
+        }
+
+        private void UpdatePageNavControls()
+        {
+            if (lblPageNav == null || btnPrevPage == null || btnNextPage == null) return;
+            if (!_pdfRenderer.IsLoaded)
+            {
+                lblPageNav.Text = "0 / 0";
+                btnPrevPage.Enabled = false;
+                btnNextPage.Enabled = false;
+                return;
+            }
+
+            lblPageNav.Text = $"{_currentPageIndex + 1} / {_pdfRenderer.PageCount}";
+            btnPrevPage.Enabled = _currentPageIndex > 0;
+            btnNextPage.Enabled = _currentPageIndex < _pdfRenderer.PageCount - 1;
         }
 
         private void LoadSplitterDistance()
@@ -2461,6 +2673,12 @@ namespace GlowDigitTechnologiesPDFSigner
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
             SaveSplitterDistance();
+            _renderCts?.Cancel();
+            _renderCts?.Dispose();
+            _renderCts = null;
+            _currentPageBitmap?.Dispose();
+            _currentPageBitmap = null;
+            _pdfRenderer.Dispose();
             base.OnFormClosing(e);
         }
 
@@ -2470,7 +2688,9 @@ namespace GlowDigitTechnologiesPDFSigner
 
             float dpiScale = this.DeviceDpi / 96f;
             float margin = 12f * dpiScale;
-            float aspect = 1.414f;
+            float aspect = (_currentPageWidthPt > 0 && _currentPageHeightPt > 0)
+                ? (_currentPageHeightPt / _currentPageWidthPt)
+                : 1.414f;
 
             float viewportW = pnlLivePreview.ClientSize.Width;
             float viewportH = pnlLivePreview.ClientSize.Height;

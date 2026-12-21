@@ -37,7 +37,7 @@ echo Build Complete! Starting application...
 echo ========================================
 echo.
 
-cd bin\Release\net8.0-windows\win-x64\publish
+cd bin\Release\net8.0-windows10.0.19041.0\win-x64\publish
 start "" "GlowDigitTechnologiesPDFSigner.exe"
 
 echo.

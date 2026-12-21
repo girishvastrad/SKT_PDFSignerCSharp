@@ -1714,7 +1714,27 @@ private void SourceType_Changed(object? sender, EventArgs e)
         private void SignatureAppearance_Click(object? sender, EventArgs e)
         {
             var cert = GetSelectedCertificate();
-            using (var dialog = new SignatureAppearanceForm(signatureConfig, cert))
+            string? previewPdfPath = null;
+            if (!string.IsNullOrWhiteSpace(txtSource.Text))
+            {
+                if (SysIO.File.Exists(txtSource.Text) &&
+                    string.Equals(SysIO.Path.GetExtension(txtSource.Text), ".pdf", StringComparison.OrdinalIgnoreCase))
+                {
+                    previewPdfPath = txtSource.Text;
+                }
+                else if (SysIO.Directory.Exists(txtSource.Text))
+                {
+                    try
+                    {
+                        var pdfFiles = SysIO.Directory.GetFiles(txtSource.Text, "*.pdf", SysIO.SearchOption.TopDirectoryOnly);
+                        if (pdfFiles.Length > 0)
+                            previewPdfPath = pdfFiles[0];
+                    }
+                    catch { }
+                }
+            }
+
+            using (var dialog = new SignatureAppearanceForm(signatureConfig, cert, previewPdfPath))
             {
                 if (dialog.ShowDialog() == DialogResult.OK)
                 {
